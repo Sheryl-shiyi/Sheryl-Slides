@@ -15,3 +15,4 @@ A collection of presentations — lightweight, self-contained. You can access ea
 | `retrieval-rails-results.html` | Retrieval, Rails, Results — A Guarded, Measured RAG Stack on OpenShift AI | [Open](https://sheryl-shiyi.github.io/Sheryl-Slides/retrieval-rails-results.html) |
 | `ditch-the-api-bill.html` | Ditch the API Bill — Fast, Private, and Cost-Efficient LLM Inference | [Open](https://sheryl-shiyi.github.io/Sheryl-Slides/ditch-the-api-bill.html) |
 | `open-data-forum-ai-inference.html` | Ditch the API Bill — Fast, Private, and Cost-Efficient LLM Inference (Open Data Forum edition) | [Open](https://sheryl-shiyi.github.io/Sheryl-Slides/open-data-forum-ai-inference.html) |
+| `fed-aura-agentops-intro.html` | From Demo to Production — Running AI Agents on One Platform (AgentOps on Red Hat AI) | [Open](https://sheryl-shiyi.github.io/Sheryl-Slides/fed-aura-agentops-intro.html) |

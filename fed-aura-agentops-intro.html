@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Demo to Production: AgentOps on Red Hat AI</title>
+<link href="https://cdn.jsdelivr.net/npm/@rhds/tokens@3.0.2/css/global.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: light; }
+:root {
+  --bg-primary:#ffffff; --bg-secondary:#f2f2f2; --bg-surface:#e0e0e0;
+  --text-primary:#151515; --text-secondary:#4d4d4d; --text-muted:#707070;
+  --accent:#ee0000; --accent-dark:#a60000; --tag-border:#c7c7c7;
+  --font-display: var(--rh-font-family-heading,'Red Hat Display',sans-serif);
+  --font-body: var(--rh-font-family-body-text,'Red Hat Text',sans-serif);
+  --font-mono: var(--rh-font-family-code,'Red Hat Mono',monospace);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg-primary);color:var(--text-primary);font-family:var(--font-body);overflow:hidden}
+.slide{display:none;position:relative;height:100vh;width:100vw;flex-direction:column;justify-content:center;
+  padding:var(--rh-space-3xl,64px) var(--rh-space-3xl,64px) var(--rh-space-4xl,80px);gap:var(--rh-space-md,16px);overflow:hidden;background:var(--bg-primary)}
+.slide:nth-child(even){background:#fafafa}
+.slide::before{content:'';position:absolute;top:-20%;right:-10%;width:60%;height:60%;
+  background:radial-gradient(ellipse,rgba(238,0,0,.05) 0%,transparent 70%);pointer-events:none;z-index:0}
+.slide.strong-glow::before{background:radial-gradient(ellipse,rgba(238,0,0,.09) 0%,transparent 70%);width:75%;height:80%}
+.slide.left-glow::before{right:auto;left:-15%}
+.slide::after{content:'';position:absolute;left:0;top:0;width:6px;height:100%;background:var(--accent)}
+.slide>*{position:relative;z-index:1}
+.rh-logo{height:28px;width:auto}.rh-logo.small{height:20px}.rh-logo.large{height:44px}
+.breadcrumb{display:flex;align-items:center;font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted);letter-spacing:.05em}
+.breadcrumb span{margin-left:12px}
+.slide-label{font-family:var(--font-mono);font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-dark);font-weight:700}
+h1{font-family:var(--font-display);font-weight:900;font-size:clamp(2.4rem,5.6vw,4.4rem);line-height:1.05;letter-spacing:-.01em}
+h2{font-family:var(--font-display);font-weight:900;font-size:clamp(1.7rem,3.2vw,2.7rem);line-height:1.1;max-width:1500px}
+.accent{color:var(--accent)} em.accent{font-style:italic}
+.subtitle{font-size:clamp(1.05rem,1.7vw,1.4rem);color:var(--text-secondary);max-width:860px;line-height:1.5}
+.lead{font-size:clamp(1.05rem,1.6vw,1.5rem);color:var(--text-secondary);max-width:1200px;line-height:1.5}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-block;padding:4px 16px;border:1px solid var(--tag-border);border-radius:64px;font-family:var(--font-mono);
+  font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary)}
+.tag.accent{border-color:var(--accent);color:var(--accent-dark)}
+.author{font-size:.95rem;color:var(--text-muted);margin-top:16px}
+
+/* big picture */
+#bp-caption{min-height:2.9em}
+.bp-wrap{width:100%;max-width:1640px;flex:1;min-height:0;display:flex;justify-content:center}
+.bp{width:100%;height:100%;max-height:68vh}
+.bp text{font-family:var(--font-body);fill:#151515}
+.bp .t-name{font-family:var(--font-display);font-weight:900;font-size:25px}
+.bp .t-sub{font-size:18px;fill:#4d4d4d}
+.bp .t-bar{font-family:var(--font-mono);font-weight:700;font-size:14px;letter-spacing:.08em;fill:#151515}
+.bp .t-ch{font-family:var(--font-mono);font-size:13px;font-weight:700;fill:#151515;letter-spacing:.06em}
+.bp .t-chip{font-family:var(--font-display);font-weight:700;font-size:19px}
+.bp .t-base{font-family:var(--font-display);font-weight:900;font-size:28px;fill:#fff}
+.bp .t-onbase{fill:#fff}
+.bp .t-loop{font-family:var(--font-mono);font-size:15px;fill:#4d4d4d}
+.bp .card{fill:#fff;stroke:#b8b8b8;stroke-width:1.5}
+.bp .st{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.bp .st.on{opacity:1;transform:none}
+.bp .st.focus .card{stroke:#151515;stroke-width:2.5}
+.bp .line{stroke:#707070;stroke-width:2;fill:none}
+
+/* agenda */
+.chap{display:grid;grid-template-columns:60px 1fr 1.8fr;gap:18px;align-items:center;background:var(--bg-secondary);border:1px solid var(--tag-border);
+  border-radius:3px;padding:12px 20px;width:100%;max-width:1640px}
+.chap .no{font-family:var(--font-display);font-weight:900;font-size:1.9rem;color:var(--accent)}
+.chap h3{font-family:var(--font-display);font-size:1.15rem}
+.chap h3 small{display:block;font-family:var(--font-mono);font-size:.7rem;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px;font-weight:400}
+.chap p{font-size:1.1rem;color:var(--text-secondary);line-height:1.4}
+
+/* link slide */
+a.big-link{font-family:var(--font-display);font-weight:900;font-size:clamp(1.6rem,3.8vw,3.4rem);color:var(--text-primary);text-decoration:none;
+  border-bottom:4px solid var(--accent);padding-bottom:6px;letter-spacing:-.01em;align-self:flex-start;word-break:break-all}
+a.big-link:hover{color:var(--accent)}
+.steps{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.step{display:flex;gap:18px;align-items:baseline;font-size:1.3rem;color:var(--text-secondary)}
+.step b{font-family:var(--font-display);font-weight:900;font-size:1.6rem;color:var(--accent);min-width:34px}
+.logo-footer{margin-top:24px}
+
+.controls{position:fixed;left:0;right:0;bottom:0;padding:14px 32px;display:flex;justify-content:space-between;align-items:center;z-index:20;
+  font-family:var(--font-mono);font-size:.72rem;color:var(--text-muted);background:linear-gradient(transparent,rgba(255,255,255,.9));pointer-events:none}
+.progress .current{color:var(--accent-dark);font-weight:700}
+.notes-panel{position:fixed;left:0;right:0;bottom:0;max-height:46vh;overflow:auto;background:#f2f2f2;border-top:2px solid var(--accent);
+  padding:20px 64px 56px;z-index:30;display:none;font-size:.95rem;line-height:1.6;color:var(--text-secondary)}
+.notes-panel.visible{display:block}.notes-panel b{color:#151515}
+.slide.active .animate-in{opacity:0;animation:fadeSlideUp .6s ease-out forwards}
+.slide.active .animate-in:nth-child(2){animation-delay:.1s}.slide.active .animate-in:nth-child(3){animation-delay:.2s}
+.slide.active .animate-in:nth-child(4){animation-delay:.3s}.slide.active .animate-in:nth-child(5){animation-delay:.4s}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:900px){.chap{grid-template-columns:1fr}.slide{overflow-y:auto;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="rh-logo" viewBox="0 0 613 145">
+    <path d="M127.47,83.49c12.51,0,30.61-2.58,30.61-17.46a14,14,0,0,0-.31-3.42l-7.45-32.36c-1.72-7.12-3.23-10.35-15.73-16.6C124.89,8.69,103.76.5,97.51.5,91.69.5,90,8,83.06,8c-6.68,0-11.64-5.6-17.89-5.6-6,0-9.91,4.09-12.93,12.5,0,0-8.41,23.72-9.49,27.16A6.43,6.43,0,0,0,42.53,44c0,9.22,36.3,39.45,84.94,39.45M160,72.07c1.73,8.19,1.73,9.05,1.73,10.13,0,14-15.74,21.77-36.43,21.77C78.54,104,37.58,76.6,37.58,58.49a18.45,18.45,0,0,1,1.51-7.33C22.27,52,.5,55,.5,74.22c0,31.48,74.59,70.28,133.65,70.28,45.28,0,56.7-20.48,56.7-36.65,0-12.72-11-27.16-30.83-35.78" fill="#e00"/>
+    <path d="M160,72.07c1.73,8.19,1.73,9.05,1.73,10.13,0,14-15.74,21.77-36.43,21.77C78.54,104,37.58,76.6,37.58,58.49a18.45,18.45,0,0,1,1.51-7.33l3.66-9.06A6.43,6.43,0,0,0,42.53,44c0,9.22,36.3,39.45,84.94,39.45,12.51,0,30.61-2.58,30.61-17.46a14,14,0,0,0-.31-3.42Z"/>
+    <path d="M579.74,92.8c0,11.89,7.15,17.67,20.19,17.67a52.11,52.11,0,0,0,11.89-1.68V95a24.84,24.84,0,0,1-7.68,1.16c-5.37,0-7.36-1.68-7.36-6.73V68.3h15.56V54.1H596.78v-18l-17,3.68V54.1H568.49V68.3h11.25Zm-53,.32c0-3.68,3.69-5.47,9.26-5.47a43.12,43.12,0,0,1,10.1,1.26v7.15a21.51,21.51,0,0,1-10.63,2.63c-5.46,0-8.73-2.1-8.73-5.57m5.2,17.56c6,0,10.84-1.26,15.36-4.31v3.37h16.82V74.08c0-13.56-9.14-21-24.39-21-8.52,0-16.94,2-26,6.1l6.1,12.52c6.52-2.74,12-4.42,16.83-4.42,7,0,10.62,2.73,10.62,8.31v2.73a49.53,49.53,0,0,0-12.62-1.58c-14.31,0-22.93,6-22.93,16.73,0,9.78,7.78,17.24,20.19,17.24m-92.44-.94h18.09V80.92h30.29v28.82H506V36.12H487.93V64.41H457.64V36.12H439.55ZM370.62,81.87c0-8,6.31-14.1,14.62-14.1A17.22,17.22,0,0,1,397,72.09V91.54A16.36,16.36,0,0,1,385.24,96c-8.2,0-14.62-6.1-14.62-14.09m26.61,27.87h16.83V32.44l-17,3.68V57.05a28.3,28.3,0,0,0-14.2-3.68c-16.19,0-28.92,12.51-28.92,28.5a28.25,28.25,0,0,0,28.4,28.6,25.12,25.12,0,0,0,14.93-4.83ZM320,67c5.36,0,9.88,3.47,11.67,8.83H308.47C310.15,70.3,314.36,67,320,67M291.33,82c0,16.2,13.25,28.82,30.28,28.82,9.36,0,16.2-2.53,23.25-8.42l-11.26-10c-2.63,2.74-6.52,4.21-11.14,4.21a14.39,14.39,0,0,1-13.68-8.83h39.65V83.55c0-17.67-11.88-30.39-28.08-30.39a28.57,28.57,0,0,0-29,28.81M262,51.58c6,0,9.36,3.78,9.36,8.31S268,68.2,262,68.2H244.11V51.58Zm-36,58.16h18.09V82.92h13.77l13.89,26.82H292l-16.2-29.45a22.27,22.27,0,0,0,13.88-20.72c0-13.25-10.41-23.45-26-23.45H226Z" fill="#151515"/>
+  </symbol>
+</svg>
+
+<div class="deck">
+
+<!-- 1 TITLE -->
+<div class="slide strong-glow" data-notes="<b>Tips:</b> arrow keys or click to navigate · <b>N</b> toggles these notes · F11 for fullscreen.<br><br><b>Talking points:</b> Welcome. The next few hours are not about one feature. You will build, secure and operate one AI agent on one platform.<br><br>[IMAGE OPPORTUNITY] Prompt for Nano Banana Pro 2: 'Abstract light background, a red outline of a layered stack with a small constellation of connected nodes floating above it, white and light grey palette with subtle teal and purple accents, minimal, no text, 16:9.'">
+  <div class="breadcrumb animate-in"><svg class="rh-logo small"><use href="#rh-logo"/></svg><span>› Red Hat AI Workshop</span></div>
+  <div class="slide-label animate-in">—— Fed Aura Capital AI Workshop · Kick-off</div>
+  <h1 class="animate-in">From Demo to Production:<br><em class="accent">Running AI Agents</em> on One Platform</h1>
+  <p class="subtitle animate-in">Today you will build, secure and operate an AI agent, and see how Red Hat OpenShift AI supports every layer of it.</p>
+  <div class="tags animate-in"><span class="tag accent">AgentOps</span><span class="tag">Red Hat OpenShift AI</span><span class="tag">Model + agent lifecycle</span></div>
+  <div class="author animate-in">Sheryl Wang · AI Specialist Solution Architect · Red Hat</div>
+</div>
+
+<!-- 2 BIG PICTURE (stepped) -->
+<div class="slide" data-steps="8" data-notes="<b>How to run it:</b> press → to add each layer. ← takes a layer away.<br><br><b>Order:</b> 1 the agent · 2 brain (ch.2) · 3 knowledge (ch.3) · 4 hands (ch.4) · 5 shell, security (ch.5) · 6 eyes and scorecard (ch.4) · 7 the loop · 8 the platform underneath: OpenShift AI on OpenShift.<br><br><b>Point to land at the end:</b> every box you just saw runs on the same platform, so one trace, one set of access controls and one place to operate.<br><br>Tools named on the picture: vLLM, llm-d, Model Catalog, MaaS, Prompt Registry, RAG, AutoRAG, MCP, AutoML, MLflow, EvalHub, RAGAS, LLM-as-judge, Guardrails, Garak, OpenShell, LangGraph.">
+  <div class="slide-label animate-in">—— The big picture</div>
+  <h2 class="animate-in">An AI agent is <span class="accent">more than a model</span></h2>
+  <p class="lead" id="bp-caption"></p>
+  <div class="bp-wrap">
+  <svg class="bp" viewBox="0 0 1500 815" role="img" aria-label="Picture of an AI agent: a multi-agent application with an LLM brain, private knowledge, MCP tool hands, a security shell, observability eyes and an evaluation scorecard, running on Red Hat OpenShift AI on Red Hat OpenShift">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ee0000"/></marker></defs>
+
+    <!-- step 8: platform base -->
+    <g class="st" data-s="8">
+      <rect x="40" y="645" width="1420" height="80" rx="4" fill="#ee0000"/>
+      <text x="750" y="682" text-anchor="middle" class="t-base">Red Hat OpenShift AI</text>
+      <text x="750" y="709" text-anchor="middle" font-size="19" class="t-onbase">One platform for models, agents and data</text>
+      <rect x="40" y="735" width="1420" height="72" rx="4" fill="#151515"/>
+      <text x="750" y="771" text-anchor="middle" class="t-base" style="font-size:26px">Red Hat OpenShift</text>
+      <text x="750" y="796" text-anchor="middle" font-size="18" class="t-onbase" style="fill:#c7c7c7">The Kubernetes foundation everything runs on</text>
+    </g>
+
+    <!-- step 5: shell -->
+    <g class="st" data-s="5">
+      <rect x="270" y="72" width="960" height="548" rx="20" fill="rgba(21,21,21,.035)" stroke="#151515" stroke-width="3" stroke-dasharray="12 9"/>
+      <rect x="300" y="58" width="360" height="28" fill="#fff"/>
+      <text x="312" y="78" class="t-bar">THE SHELL · SECURITY · CH 5</text>
+      <rect x="295" y="528" width="215" height="58" rx="4" class="card"/><text x="402" y="564" text-anchor="middle" class="t-chip">Guardrails</text>
+      <rect x="526" y="528" width="215" height="58" rx="4" class="card"/><text x="633" y="564" text-anchor="middle" class="t-chip">Garak testing</text>
+      <rect x="757" y="528" width="215" height="58" rx="4" class="card"/><text x="864" y="564" text-anchor="middle" class="t-chip">Tool access control</text>
+      <rect x="988" y="528" width="215" height="58" rx="4" class="card"/><text x="1095" y="564" text-anchor="middle" class="t-chip">OpenShell sandbox</text>
+    </g>
+
+    <!-- step 2: brain -->
+    <g class="st" data-s="2">
+      <line x1="750" y1="225" x2="750" y2="285" class="line"/>
+      <rect x="550" y="108" width="400" height="117" rx="8" class="card"/>
+      <path d="M550 116a8 8 0 0 1 8-8h384a8 8 0 0 1 8 8v26H550z" fill="#876fd4"/>
+      <text x="566" y="130" class="t-bar">THE BRAIN</text><text x="934" y="130" text-anchor="end" class="t-ch">CH 2</text>
+      <text x="750" y="170" text-anchor="middle" class="t-name">The LLM</text>
+      <text x="750" y="200" text-anchor="middle" class="t-sub">vLLM · llm-d · Model Catalog · MaaS</text>
+    </g>
+
+    <!-- step 1: agent -->
+    <g class="st" data-s="1">
+      <rect x="560" y="285" width="380" height="165" rx="8" class="card" style="stroke:#151515;stroke-width:2.5"/>
+      <path d="M560 293a8 8 0 0 1 8-8h364a8 8 0 0 1 8 8v26H560z" fill="#151515"/>
+      <text x="576" y="307" class="t-bar" style="fill:#fff">THE AGENT · CH 1 + 4</text>
+      <line x1="630" y1="358" x2="870" y2="358" stroke="#707070" stroke-width="2"/>
+      <g fill="#fff" stroke="#151515" stroke-width="2.5">
+        <circle cx="630" cy="358" r="17"/><circle cx="690" cy="358" r="17"/><circle cx="750" cy="358" r="22" stroke="#ee0000"/><circle cx="810" cy="358" r="17"/><circle cx="870" cy="358" r="17"/>
+      </g>
+      <text x="750" y="410" text-anchor="middle" class="t-name">Multi-agent app</text>
+      <text x="750" y="436" text-anchor="middle" class="t-sub">persona agents · LangGraph</text>
+    </g>
+
+    <!-- step 4: hands -->
+    <g class="st" data-s="4">
+      <line x1="940" y1="367" x2="965" y2="367" class="line"/>
+      <rect x="965" y="277" width="240" height="180" rx="8" class="card"/>
+      <path d="M965 285a8 8 0 0 1 8-8h224a8 8 0 0 1 8 8v26H965z" fill="#37a3a3"/>
+      <text x="981" y="299" class="t-bar">THE HANDS</text><text x="1189" y="299" text-anchor="end" class="t-ch">CH 4</text>
+      <text x="1085" y="347" text-anchor="middle" class="t-name">Tools via MCP</text>
+      <text x="1085" y="380" text-anchor="middle" class="t-sub">MCP servers</text>
+      <text x="1085" y="405" text-anchor="middle" class="t-sub">Risk · affordability</text>
+      <text x="1085" y="430" text-anchor="middle" class="t-sub">AutoML predictions</text>
+    </g>
+
+    <!-- step 3: knowledge -->
+    <g class="st" data-s="3">
+      <line x1="535" y1="367" x2="560" y2="367" class="line"/>
+      <rect x="295" y="277" width="240" height="180" rx="8" class="card"/>
+      <path d="M295 285a8 8 0 0 1 8-8h224a8 8 0 0 1 8 8v26H295z" fill="#f5921b"/>
+      <text x="311" y="299" class="t-bar">THE KNOWLEDGE</text><text x="519" y="299" text-anchor="end" class="t-ch">CH 3</text>
+      <text x="415" y="347" text-anchor="middle" class="t-name" style="font-size:22px">Private knowledge</text>
+      <text x="415" y="380" text-anchor="middle" class="t-sub">policies · products</text>
+      <text x="415" y="405" text-anchor="middle" class="t-sub">RAG · AutoRAG</text>
+      <text x="415" y="430" text-anchor="middle" class="t-sub">Prompt Registry</text>
+    </g>
+
+    <!-- step 6: eyes + scorecard -->
+    <g class="st" data-s="6">
+      <line x1="240" y1="367" x2="270" y2="367" class="line"/><circle cx="270" cy="367" r="5" fill="#151515"/>
+      <rect x="30" y="277" width="210" height="180" rx="8" class="card"/>
+      <path d="M30 285a8 8 0 0 1 8-8h194a8 8 0 0 1 8 8v26H30z" fill="#ffcc17"/>
+      <text x="46" y="299" class="t-bar">THE EYES</text><text x="224" y="299" text-anchor="end" class="t-ch">CH 2·4</text>
+      <text x="135" y="347" text-anchor="middle" class="t-name">Observe</text>
+      <text x="135" y="385" text-anchor="middle" class="t-sub">MLflow tracing</text>
+      <text x="135" y="411" text-anchor="middle" class="t-sub">Usage metering</text>
+
+      <line x1="1230" y1="367" x2="1260" y2="367" class="line"/><circle cx="1230" cy="367" r="5" fill="#151515"/>
+      <rect x="1260" y="277" width="210" height="180" rx="8" class="card"/>
+      <path d="M1260 285a8 8 0 0 1 8-8h194a8 8 0 0 1 8 8v26H1260z" fill="#f56e6e"/>
+      <text x="1276" y="299" class="t-bar">THE SCORECARD</text><text x="1454" y="299" text-anchor="end" class="t-ch">CH 4</text>
+      <text x="1365" y="347" text-anchor="middle" class="t-name">Evaluate</text>
+      <text x="1365" y="385" text-anchor="middle" class="t-sub">EvalHub · RAGAS</text>
+      <text x="1365" y="411" text-anchor="middle" class="t-sub">LLM-as-judge</text>
+    </g>
+
+    <!-- step 7: loop -->
+    <g class="st" data-s="7">
+      <path d="M1365 273 V36 H750 V66" fill="none" stroke="#ee0000" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#ar)"/>
+      <rect x="930" y="22" width="270" height="28" fill="#fff"/>
+      <text x="1065" y="42" text-anchor="middle" class="t-loop">every change goes around again</text>
+    </g>
+  </svg>
+  </div>
+</div>
+
+<!-- 3 AGENDA -->
+<div class="slide left-glow" data-notes="<b>Talking points:</b> Use this as the agenda. About 3 to 4 hours at your own pace. Sections marked optional or advanced (MaaS configuration, the AutoRAG pipeline, AutoML, the evaluation pipeline) can be skipped without losing the thread.<br><b>Reference:</b> workshop navigation and Welcome page.">
+  <div class="slide-label animate-in">—— Today's route</div>
+  <h2 class="animate-in">Six chapters walk the <span class="accent">whole picture</span></h2>
+  <div style="display:flex;flex-direction:column;gap:8px;width:100%" class="animate-in">
+    <div class="chap"><div class="no">1</div><h3>Welcome<small>Meet the agent</small></h3><p>Meet Lenora, check the environment is healthy, and talk to her as different personas.</p></div>
+    <div class="chap"><div class="no">2</div><h3>Inferencing<small>The brain</small></h3><p>Browse the Model Catalog, deploy a model on CPU and with llm-d, consume it through MaaS.</p></div>
+    <div class="chap"><div class="no">3</div><h3>Data<small>The knowledge</small></h3><p>Shape behaviour with system prompts, ground answers with RAG, compare setups with AutoRAG.</p></div>
+    <div class="chap"><div class="no">4</div><h3>Agents<small>Hands · eyes · scorecard</small></h3><p>Follow an agent in MLflow, add MCP tools, evaluate with EvalHub, RAGAS and an LLM judge.</p></div>
+    <div class="chap"><div class="no">5</div><h3>Security<small>The shell</small></h3><p>Attack with prompt injection, apply guardrails, review Garak results, sandbox an agent.</p></div>
+    <div class="chap"><div class="no">6</div><h3>Conclusion<small>The whole picture</small></h3><p>Replay the journey and take four questions home.</p></div>
+  </div>
+</div>
+
+<!-- 4 LINK -->
+<div class="slide strong-glow" data-notes="<b>Talking points:</b> Ask everyone to open the link now. Everything runs as tabs in the workshop interface. If the login fails, raise a hand.">
+  <div class="slide-label animate-in">—— Let's begin</div>
+  <h2 class="animate-in">Open the workshop <span class="accent">now</span></h2>
+  <div class="big-link animate-in" style="border-bottom-color:transparent">Your facilitator will share the link</div>
+  <div class="steps animate-in">
+    <div class="step"><b>1</b><span>Open the workshop link and log in</span></div>
+    <div class="step"><b>2</b><span>Start with <em>Using the Workshop Environment</em></span></div>
+    <div class="step"><b>3</b><span>Then meet Lenora in <em>Explore the Platform</em></span></div>
+  </div>
+  <div class="logo-footer"><svg class="rh-logo large"><use href="#rh-logo"/></svg></div>
+</div>
+
+</div>
+
+<div class="notes-panel"></div>
+<div class="controls">
+  <div class="nav-hint">← → or click to navigate · N for talking points</div>
+  <div class="progress"><span class="current">1</span> / <span class="total">4</span></div>
+</div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const currentEl=document.querySelector('.current');
+  const totalEl=document.querySelector('.total');
+  const notesPanel=document.querySelector('.notes-panel');
+  const caption=document.getElementById('bp-caption');
+  const captions=[
+    "An agent is not just a model. Let's build one, layer by layer.",
+    "At the center is the application: a team of persona agents working together.",
+    "The brain: a large language model, served on your own infrastructure and shared as a managed service.",
+    "The knowledge: your private documents and instructions, so answers are yours and not generic.",
+    "The hands: tools the agent can call through MCP to do real work.",
+    "The shell: security around all of it, so the agent only does what it is allowed to.",
+    "The eyes and the scorecard: see what the agent did, and prove it is still good.",
+    "And it never stands still: every change to a model, prompt, tool or document goes around again.",
+    "And all of it runs on one platform: Red Hat OpenShift AI, on top of Red Hat OpenShift."
+  ];
+  let idx=0, notesVisible=false;
+  const step=new Array(slides.length).fill(0);
+  totalEl.textContent=slides.length;
+
+  function render(){
+    slides.forEach((s,j)=>{s.classList.toggle('active',j===idx);s.style.display=j===idx?'flex':'none';});
+    currentEl.textContent=idx+1;
+    const s=slides[idx];
+    if(s.dataset.steps){
+      const n=step[idx];
+      s.querySelectorAll('.bp .st').forEach(g=>{
+        const k=+g.dataset.s; g.classList.toggle('on',k<=n); g.classList.toggle('focus',k===n);
+      });
+      caption.textContent=captions[n];
+    }
+    if(notesVisible) notesPanel.innerHTML=s.dataset.notes||'';
+    history.replaceState(null,'','#'+(idx+1)+(s.dataset.steps&&step[idx]?'.'+step[idx]:''));
+  }
+  function next(){
+    const s=slides[idx], max=+(s.dataset.steps||0);
+    if(max && step[idx]<max){step[idx]++;render();return;}
+    if(idx<slides.length-1){idx++;render();}
+  }
+  function prev(){
+    const s=slides[idx];
+    if(s.dataset.steps && step[idx]>0){step[idx]--;render();return;}
+    if(idx>0){idx--; const m=+(slides[idx].dataset.steps||0); if(m) step[idx]=m; render();}
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();next();}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){prev();}
+    if(e.key==='Home'){idx=0;render();} if(e.key==='End'){idx=slides.length-1;render();}
+    if(e.key==='n'||e.key==='N'){notesVisible=!notesVisible;notesPanel.classList.toggle('visible',notesVisible);render();}
+  });
+  document.addEventListener('click',e=>{
+    if(e.target.closest('.controls')||e.target.closest('.notes-panel')||e.target.closest('a'))return;
+    (e.clientX/window.innerWidth)>0.5?next():prev();
+  });
+  let tx=0;
+  document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;});
+  document.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50){d<0?next():prev();}});
+  // deep link: #2 = slide 2, #2.5 = slide 2 at step 5
+  const m=location.hash.slice(1).match(/^(\d+)(?:\.(\d+))?$/);
+  if(m){const i=+m[1]; if(i>=1&&i<=slides.length){idx=i-1; const mx=+(slides[idx].dataset.steps||0); if(mx&&m[2]) step[idx]=Math.min(+m[2],mx);}}
+  render();
+})();
+</script>
+</body>
+</html>
